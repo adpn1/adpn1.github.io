@@ -519,13 +519,3 @@ if (splash.getAnimations?.().length) {
   document.addEventListener('keydown', finishIntro);
 } else finishIntro();
 
-// Joke search: any key types the next letter of PHRASE; one key past the end clears it.
-const PHRASE = 'I<3Roonie', search = $('#q');
-let typed = 0;
-search.addEventListener('input', event => {
-  const length = search.value.length;
-  typed = length > typed ? (typed >= PHRASE.length ? 0 : typed + 1) : Math.min(length, PHRASE.length);
-  search.value = PHRASE.slice(0, typed);
-  hoverTick(event);
-});
-

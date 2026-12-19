@@ -85,7 +85,7 @@ h1,h2,h3,p{margin:0}
 }
 .search input::-webkit-search-cancel-button{display:none}
 header{
- --bird:96px;--center:340px;--tab:28px;--base:19px;--slant:14px;display:grid;align-items:center;
+ --bird:96px;--center:340px;--tab:28px;--base:9px;--slant:14px;display:grid;align-items:center;
  grid-template-columns:1fr var(--center) 1fr;grid-template-rows:1fr var(--base);
  padding:9px 0 0;box-shadow:inset 0 1px white;
  background:
@@ -103,13 +103,17 @@ main{
   --gap:8px;padding-top:var(--gap);
   background:linear-gradient(#0a1d4438,transparent 40%) 0 0/100% var(--gap) no-repeat;
 }
-/* The perch: one bar along the bottom. The four tabs grow out of it and the bird grips its top edge. */
+/* The perch: one bar along the bottom. The four tabs grow out of it and the bird grips its top edge.
+   Its top line is a gradient, not a border: borders and box-shadows never render thinner than one screen pixel,
+   so when zoomed out they outgrew the tabs' overlap and showed as a seam under them. The top 4px are flat so the
+   tab fill (which ends in the same #0d2c66) blends in wherever its edge lands. */
 header:after{
   content:"";position:absolute;inset:auto 0 0;height:var(--base);z-index:-1;box-sizing:border-box;
-  background:linear-gradient(#0d2c66,#082255 55%,#061a43);border-block:1px solid #020d29;box-shadow:inset 0 1px #fff5;
+  background:linear-gradient(#020d29 0 1px,transparent 1px),linear-gradient(#0d2c66 4px,#061a43);
+  border-bottom:1px solid #020d29;
 }
 .brand{
-  grid-area:1/2;align-self:end;margin-bottom:-11px; /* bird hangs into the perch: toes ~7px over its top edge */
+  grid-area:1/2;align-self:end;margin-bottom:-11px; /* toes ~7px over the perch's top edge; the 2px past the header is transparent PNG */
   display:grid;grid-template-columns:1fr var(--bird) 1fr;
   align-items:start;justify-items:center;z-index:1;
   color:var(--key);white-space:nowrap;text-decoration:none;
@@ -162,12 +166,12 @@ header nav a{
 /* Folder tabs: :before is the dark outline, :after the fill 1px inside it. Each tab leans toward the bird
    and its slant overlaps the next tab in; the outer tab of each pair sits on top. */
 header nav a:before,header nav a:after{
-  content:"";position:absolute;z-index:-1;bottom:calc(var(--base) - 2px);left:0;right:calc(-1 * var(--slant));
+  content:"";position:absolute;z-index:-1;left:0;right:calc(-1 * var(--slant));
   clip-path:polygon(0 100%,0 7px,7px 0,calc(100% - var(--slant)) 0,100% 100%);
 }
-header nav a:before{height:calc(var(--tab) + 2px);background:#020d29}
+header nav a:before{bottom:calc(var(--base) - 1px);height:calc(var(--tab) + 1px);background:#020d29} /* outline stops on the perch line */
 header nav a:after{
-  height:calc(var(--tab) + 1px);margin:0 1px;
+  bottom:calc(var(--base) - 3px);height:calc(var(--tab) + 2px);margin:0 1px; /* fill sinks 3px into the perch: covers its line */
   background:linear-gradient(#99caff,#416bad 10%,#214e94 49%,#113370 51%,#0d2c66);box-shadow:inset 0 1px #fff8;
 }
 header nav a:nth-child(n+3):before,header nav a:nth-child(n+3):after{
@@ -521,7 +525,7 @@ fieldset input{accent-color:var(--link);margin:0;cursor:pointer;width:17px;heigh
 }
 /* Too narrow for tabs beside the bird: the bird goes on top, the bar runs underneath. */
 @media(max-width:885px){
-  header{--center:min(100%,335px);--bird:84px;--tab:26px;--base:9px;--slant:9px;padding:5px 0 0;row-gap:5px;grid-template:auto auto/100%}
+  header{--center:min(100%,335px);--bird:84px;--tab:26px;--slant:9px;padding:5px 0 0;row-gap:5px;grid-template:auto auto/100%}
   .brand{grid-area:1/1;width:var(--center);justify-self:center;margin-bottom:0}
   header nav{grid-area:2/1;grid-template-columns:repeat(4,auto)}
   header nav a:nth-child(3){grid-column:auto}

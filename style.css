@@ -85,9 +85,9 @@ h1,h2,h3,p{margin:0}
 }
 .search input::-webkit-search-cancel-button{display:none}
 header{
- --bird:96px;--center:340px;--tab:25px;display:grid;align-items:center;
- grid-template-columns:1fr var(--center) 1fr;grid-template-rows:1fr var(--tab);
- padding:9px 0 0;box-shadow:inset 0 1px white;
+ --bird:96px;--center:340px;--tab:28px;--base:9px;--ledge:3px;--slant:14px;display:grid;align-items:center;
+ grid-template-columns:1fr var(--center) 1fr;grid-template-rows:1fr var(--base);
+ padding:9px 0 0;margin-bottom:8px;box-shadow:inset 0 1px white; /* gutter gap = panel gap */
  background:
  linear-gradient(90deg,#629ada55,transparent 29% 71%,#629ada55),
  linear-gradient(#b4c7de,#eef6ff 6%,#fff 36%,#eaf1fb 59%,#c4d3e6 60%,#f2f7ff 89%,#a9bfdc 98%);
@@ -98,10 +98,10 @@ header:before{
   background:repeating-linear-gradient(-45deg,transparent 0 4px,#fff6 4px 5px);
   mask-image:linear-gradient(90deg,#000,transparent 33% 67%,#000);
 }
-/* One bar along the bottom: the four tabs are segments of it and the bird stands on it. */
+/* One bar along the bottom: the four tabs poke up out of it and the bird stands on it. */
 header:after{
-  content:"";position:absolute;inset:auto 0 0;height:var(--tab);z-index:-1;box-sizing:border-box;
-  background:var(--ocean);border-block:1px solid #020d29;box-shadow:inset 0 1px #fff8;
+  content:"";position:absolute;inset:auto 0 0;height:var(--base);z-index:-1;box-sizing:border-box;
+  background:linear-gradient(#0d2c66,#061a43);border-block:1px solid #020d29;box-shadow:inset 0 1px #fff5;
 }
 .brand{
   grid-area:1/2;align-self:end;display:grid;grid-template-columns:1fr var(--bird) 1fr;
@@ -114,7 +114,7 @@ header:after{
 }
 .wordmark b{font-weight:inherit;color:#ff3355}
 .brand img,.bird-hello{grid-area:1/2;height:var(--bird)}
-.brand img{width:var(--bird);position:relative;top:4px} /* feet sit above the PNG edge */
+.brand img{width:var(--bird);position:relative;top:1px} /* feet sit ~4px above the PNG edge; the ledge is 3px up */
 .bird-hello{
   visibility:hidden;pointer-events:none;z-index:1;
   width:calc(var(--bird) + 32px);padding:4px;
@@ -147,20 +147,34 @@ header nav{
   grid-area:1/1/3/-1;align-self:stretch;display:grid;align-items:end;
   grid-template-columns:1fr 1fr var(--center) 1fr 1fr;
 }
+/* The stretch of bar under the bird rises a few px: a perch. */
+header nav:before{
+  content:"";grid-area:1/3;align-self:end;height:calc(var(--base) + var(--ledge));box-sizing:border-box;
+  background:linear-gradient(#123574,#061a43);border-block:1px solid #020d29;box-shadow:inset 0 1px #fff5;
+}
 header nav a{
   display:flex;align-items:center;flex-direction:column;white-space:nowrap;
   position:relative;isolation:isolate;font:bold 13px/var(--tab) Tahoma,Arial,sans-serif;
   color:white;text-shadow:1px 1px #111;text-decoration:none;text-transform:uppercase;
-  padding:0 2px;gap:7px;
+  padding:0 2px var(--base);gap:7px;
 }
-/* Each tab is a slice of the bar, split by a dark groove with a light edge. */
-header nav a:before{
-  content:"";position:absolute;z-index:-1;inset:auto 0 0;height:var(--tab);box-sizing:border-box;
-  border:1px solid #020d29;border-width:1px 0 1px 1px;box-shadow:inset 1px 1px #fff8;
+/* Folder tabs: :before is the dark outline, :after the fill 1px inside it. Each tab leans toward the bird
+   and its slant overlaps the next tab in; the outer tab of each pair sits on top. */
+header nav a:before,header nav a:after{
+  content:"";position:absolute;z-index:-1;bottom:calc(var(--base) - 1px);left:0;right:calc(-1 * var(--slant));
+  clip-path:polygon(0 100%,0 7px,7px 0,calc(100% - var(--slant)) 0,100% 100%);
 }
-header nav a:first-child:before{border-left:0}
-header nav a:nth-child(2):before{border-right-width:1px}
-header nav a:hover:before,header nav a:focus-visible:before{background:var(--green)}
+header nav a:before{height:calc(var(--tab) + 1px);background:#020d29}
+header nav a:after{
+  height:var(--tab);margin:0 1px;
+  background:linear-gradient(#99caff,#416bad 10%,#214e94 49%,#113370 51%,#0d2c66);box-shadow:inset 0 1px #fff8;
+}
+header nav a:nth-child(n+3):before,header nav a:nth-child(n+3):after{
+  left:calc(-1 * var(--slant));right:0;
+  clip-path:polygon(0 100%,var(--slant) 0,calc(100% - 7px) 0,100% 7px,100% 100%);
+}
+header nav a:first-child,header nav a:last-child{z-index:1}
+header nav a:hover:after,header nav a:focus-visible:after{background:var(--green)}
 header nav a:hover,header nav a:focus-visible{color:#000;text-shadow:0 1px #fffa}
 header nav a:nth-child(3){grid-column:4}
 header nav a[href="#motion-graphics"]{--hue:200}
@@ -506,12 +520,22 @@ fieldset input{accent-color:var(--link);margin:0;cursor:pointer;width:17px;heigh
 }
 /* Too narrow for tabs beside the bird: the bird goes on top, the bar runs underneath. */
 @media(max-width:885px){
-  header{--center:min(100%,335px);--bird:84px;padding:5px 0 0;row-gap:5px;grid-template:auto auto/100%}
+  header{--center:min(100%,335px);--bird:84px;--tab:26px;--slant:9px;padding:5px 0 0;row-gap:5px;grid-template:auto auto/100%}
   .brand{grid-area:1/1;width:var(--center);justify-self:center}
+  .brand img{top:0}
   header nav{grid-area:2/1;grid-template-columns:repeat(4,auto)}
+  header nav:before{display:none}
   header nav a:nth-child(3){grid-column:auto}
-  header nav a:nth-child(2):before{border-right-width:0}
-  header nav a{text-transform:none;font:bold clamp(10px,2.87vw,14px)/var(--tab) Arial,sans-serif;gap:5px;padding:0 3px}
+  /* One row of tabs, all leaning right, each overlapping the next like a file drawer. */
+  header nav a:nth-child(n+3):before,header nav a:nth-child(n+3):after{
+    left:0;right:calc(-1 * var(--slant));
+    clip-path:polygon(0 100%,0 7px,7px 0,calc(100% - var(--slant)) 0,100% 100%);
+  }
+  header nav a:nth-child(1){z-index:4}
+  header nav a:nth-child(2){z-index:3}
+  header nav a:nth-child(3){z-index:2}
+  header nav a:nth-child(4){z-index:1}
+  header nav a{text-transform:none;font:bold clamp(10px,2.87vw,14px)/var(--tab) Arial,sans-serif;gap:5px;padding:0 3px var(--base)}
   .orb{width:35px;height:35px}
 }
 @media(max-width:860px){
@@ -536,6 +560,7 @@ fieldset input{accent-color:var(--link);margin:0;cursor:pointer;width:17px;heigh
   .caption h3{font-size:clamp(20px,6.15vw,26px)}
   #kind{font-size:12px}
   .deck,.profile{grid-template-columns:100%;gap:5px}
+  header{margin-bottom:5px}
   .profile{margin:5px 0}
   .profile>div{padding:0 0 8px}
   .bar,.profile h2{height:34px;padding-inline:10px}

@@ -32,7 +32,7 @@ window.SITE_DATA = {
     { id: "mg10", ar: 16 / 9, row: 1, title: "Arsenal", kind: "Music video", subtitle: "Percatric", alsoSound: true, src: "https://res.cloudinary.com/hyo5qgsm/video/upload/v1794452131/Percatric_-_Arsenal_Music_Video.mp4" },
     { id: "mg6", ar: 9 / 16, row: 1, title: "Swagicide", kind: "Canvas", subtitle: "Percatric x Glozula", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/SpotifyCanvas.Swagicide.Master.mp4" },
     { id: "mg4", ar: 16 / 9, row: 2, title: "ReptileXP", kind: "Stage visuals", subtitle: "Fent Lizard", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/FINAL_COMP_POST_PREMmp4.mp4" },
-    { id: "mg0", ar: 16 / 9, row: 2, title: "Percatric.com", kind: "Promo", subtitle: "Percatric", alsoSound: true, src: "https://res.cloudinary.com/hyo5qgsm/video/upload/vfx_master.mp4" },
+    { id: "mg0", ar: 16 / 9, row: 2, title: "Percatric.com", kind: "Promo", subtitle: "Percatric", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/vfx_master.mp4" },
     { id: "mg2", ar: 9 / 16, row: 3, title: "I know if i go", kind: "Canvas", subtitle: "Gio", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/Main_IKIIG_Canvas.mp4" },
     { id: "mg7", ar: 4 / 3, row: 3, title: "Return of the packrunners", kind: "Promo", subtitle: "Redwick Valley x Dark Fun Farms", alsoSound: true, src: "https://res.cloudinary.com/hyo5qgsm/video/upload/FINAL.mp4" },
     { id: "mg8", ar: 1, row: 3, title: "Stimmy", kind: "Promo + Canvas", subtitle: "Smokingskul", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/cashless_for_animate_2.mp4" },

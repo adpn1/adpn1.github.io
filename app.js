@@ -330,7 +330,7 @@ function repositoryTile(project) {
   badge.className = 'repo-preview';
   badge.dataset.icon = project.icon || 'gh';
   badge.setAttribute('aria-hidden','true');
-  badge.innerHTML = project.icon==='bird' ? '<img src="assets/roonie-bird-180.png" alt="">' :
+  badge.innerHTML = project.icon==='ptpilot' ? '<img src="media/ptpilot.png" alt="">' :
     icon(project.icon==='motion' ? 'motion' : 'gh');
   const info = document.createElement('span');
   info.className = 'track-info';

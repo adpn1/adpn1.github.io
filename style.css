@@ -471,7 +471,7 @@ dialog .bar{position:sticky;top:0;z-index:1;height:40px}
   background:repeating-linear-gradient(-45deg,#fff1 0 1px,transparent 1px 7px),
     radial-gradient(ellipse at center,#9984f3,#452b93 63%,#201148);
 }
-.repo-preview[data-icon="bird"]{
+.repo-preview[data-icon="ptpilot"]{
   background:repeating-linear-gradient(-45deg,#fff4 0 1px,transparent 1px 7px),
     radial-gradient(ellipse at center,white,#d7eaff 58%,#7da6da);
 }

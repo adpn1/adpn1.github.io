@@ -458,6 +458,10 @@ $('#success button').onclick = () => {
 };
 // Only interactive targets make sound. Keep the mix clean during playback.
 let hoverAudio, splatSound, lastTick = -Infinity, lastSplat = -Infinity;
+// Download the bird sound with the page; decoding waits for the AudioContext (first click or key).
+const loadSplat = () => fetch('sounds/bird-hover.wav').then(r=>r.arrayBuffer());
+let splatBytes = loadSplat();
+const splatBuffer = ctx => splatSound ??= splatBytes.then(b=>ctx.decodeAudioData(b.slice(0)));
 function audioForHover() {
   if (!window.AudioContext || !video.paused || document.body.classList.contains('arrange')) return;
   try {
@@ -468,6 +472,7 @@ function audioForHover() {
 function enableHoverAudio() {
   const ctx = audioForHover();
   if (ctx?.state === 'suspended') ctx.resume().catch(()=>{});
+  if (ctx) splatBuffer(ctx).catch(()=>{});
 }
 document.addEventListener('pointerdown',enableHoverAudio);
 document.addEventListener('keydown',enableHoverAudio);
@@ -494,14 +499,13 @@ function birdSplat(event) {
   const ctx = audioForHover();
   if (ctx?.state !== 'running') return;
   lastSplat = performance.now();
-  splatSound ??= fetch('sounds/bird-hover.wav').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b));
-  splatSound.then(buffer=>{
+  splatBuffer(ctx).then(buffer=>{
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
     gain.gain.value = .5;
     source.connect(gain).connect(ctx.destination);
     source.start();
-  }).catch(()=>{ splatSound = null; });
+  }).catch(()=>{ splatSound = null; splatBytes = loadSplat(); });
 }
 for (const link of $$('header nav a')) link.addEventListener('pointerenter',hoverTick);
 $('.brand img').addEventListener('pointerenter',birdSplat);

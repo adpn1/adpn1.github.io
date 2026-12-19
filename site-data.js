@@ -13,7 +13,7 @@ window.SITE_DATA = {
   },
 
   // Short intro on the v2 Home tab (owner-approved 2026-12-14; no client names here).
-  INTRO_TEXT: "I am Aidan \"Roonie\" Polanco, a sound and motion designer, producer/engineer, and aspiring creative technologist with distinctive experience in the underground rap scene. For 4+ years I've made beats, Spotify canvases, visualizers, and unique mixes for independent artists and brands. Get your picture, sound, and more in one place—don't hesitate to connect!",
+  INTRO_TEXT: "I am Aidan \"Roonie\" Polanco, a sound and motion designer, producer/engineer, and aspiring creative technologist with distinctive experience in the underground rap scene. For 4+ years I've made beats, Spotify canvases, visualizers, and unique mixes for independent artists and brands. Get your picture, sound, and more in one place — don't hesitate to connect! 🤝",
 
   // "Worked with" names (v2 shows them in the scrolling credit strip; v1 has its own copy).
   COLLABORATORS: ["YhapoJJ", "Percatric", "Smokingskul", "Glozula", "Gio", "Usedmp5", "Fent Lizard", "Redwick Valley"],

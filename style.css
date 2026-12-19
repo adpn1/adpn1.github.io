@@ -153,6 +153,19 @@ header:after{
   font:bold 13px/1.16 var(--small);color:#112e5b;text-shadow:0 1px white;
 }
 .byline:last-child{left:-6px}
+/* Low-gravity drift, done like v1's floating menu: a CSS transform animation runs on the compositor, so it moves
+   in sub-pixel steps. (Moving text from JS repaints it, and repainted text snaps to whole pixels: choppy.)
+   app.js adds the pointer lean on the separate `translate` property; the two add up. */
+@keyframes byline-float{
+  0%,100%{transform:translate(0,0) rotate(0deg)}
+  25%{transform:translate(.6px,-1px) rotate(.12deg)}
+  50%{transform:translate(-.4px,.7px) rotate(-.08deg)}
+  75%{transform:translate(-.7px,-.5px) rotate(.08deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .byline{animation:byline-float 7.3s ease-in-out infinite;will-change:transform,translate}
+  .byline:last-child{animation-duration:8.9s;animation-delay:-3.1s;animation-direction:reverse}
+}
 header nav{
   grid-area:1/1/3/-1;align-self:stretch;display:grid;align-items:end;
   grid-template-columns:1fr 1fr var(--center) 1fr 1fr;

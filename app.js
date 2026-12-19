@@ -510,8 +510,8 @@ function birdSplat(event) {
 for (const link of $$('header nav a')) link.addEventListener('pointerenter',hoverTick);
 $('.brand img').addEventListener('pointerenter',birdSplat);
 
-// The two subtitles by the bird lean toward the pointer, eased each frame. Each has its own reach and lag
-// so they read as two layers at different depths, not one locked unit.
+// The two subtitles by the bird lean toward the pointer (their low-gravity drift is CSS: byline-float in style.css).
+// Each has its own reach and lag so they read as two layers at different depths, not one locked unit.
 const bylines = $$('.byline');
 if (matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) {
   const depth = [{reach:4.5, rise:1.8, ease:.075}, {reach:3.2, rise:2.4, ease:.045}];
@@ -524,21 +524,20 @@ if (matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-
       const p = lean[i];
       p.x += (p.tx - p.x) * p.ease;
       p.y += (p.ty - p.y) * p.ease;
-      moving ||= Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > .02;
-      el.style.translate = `${p.x.toFixed(2)}px ${p.y.toFixed(2)}px`;
+      moving ||= Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > .01;
+      el.style.translate = `${p.x.toFixed(3)}px ${p.y.toFixed(3)}px`;
     });
     frame = moving ? requestAnimationFrame(step) : 0;
   };
-  const aim = (x, y) => {
+  document.addEventListener('pointermove', e => {
     bylines.forEach((el, i) => {
       const r = el.getBoundingClientRect(), p = lean[i];
-      // Measure from where the subtitle rests, not where it has drifted to.
-      p.tx = clamp((x - (r.left + r.width / 2 - p.x)) / innerWidth * 2) * p.reach;
-      p.ty = clamp((y - (r.top + r.height / 2 - p.y)) / innerHeight * 2) * p.rise;
+      // Measure from where the subtitle rests, not where it has leaned to.
+      p.tx = clamp((e.clientX - (r.left + r.width / 2 - p.x)) / innerWidth * 2) * p.reach;
+      p.ty = clamp((e.clientY - (r.top + r.height / 2 - p.y)) / innerHeight * 2) * p.rise;
     });
     frame ||= requestAnimationFrame(step);
-  };
-  document.addEventListener('pointermove', e => aim(e.clientX, e.clientY));
+  });
   document.documentElement.addEventListener('pointerleave', () => {
     lean.forEach(p => { p.tx = p.ty = 0; });
     frame ||= requestAnimationFrame(step);

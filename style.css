@@ -11,8 +11,8 @@
  --ui:Tahoma,Arial,sans-serif;--heading:Verdana,Tahoma,Arial,sans-serif;
  --label-size:13px;--heading-size:13px;
  --frame:#030a16;--rule:#607b98;
- --ink:#0a192e;--sub:#2c405e;--link:#0029ac;--key:#102f71;--hot:#c20047;
- --focus:#ff4f85;--accent:#ff2866;--forest:#28733b;--lit:#b2ff79;--timer:#a2fb73;
+ --ink:#0a192e;--sub:#2c405e;--link:#0029ac;--key:#102f71;--hot:#681da8;
+ --focus:#681da8;--accent:#681da8;--forest:#28733b;--lit:#b2ff79;--timer:#a2fb73;
  --bar:linear-gradient(#739edf,#376ab6 11%,#184588 47%,#072d69 51%,#103b80);
  --surface:white;--stripe:#edf4ff;--gutter:#b9cae2;
  --green:linear-gradient(#ecffd8,#b9f789 48%,#91df5b 52%,#61b943);
@@ -40,6 +40,8 @@ button,input,textarea{font:inherit;color:inherit}
 button{padding:0;border:0;background:none;cursor:pointer}
 button,a,input,textarea{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* Same purple, lighter shade, so the ring stays visible on navy and video. */
+:is(.topbar,header nav,.bar,.screen,.archive-link,footer){--focus:#c58af7}
 button:disabled{opacity:.55;cursor:wait}
 ::selection{background:#feea6f;color:#16121c}
 img{display:block}

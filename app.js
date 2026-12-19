@@ -510,6 +510,41 @@ function birdSplat(event) {
 for (const link of $$('header nav a')) link.addEventListener('pointerenter',hoverTick);
 $('.brand img').addEventListener('pointerenter',birdSplat);
 
+// The two subtitles by the bird lean toward the pointer, eased each frame. Each has its own reach and lag
+// so they read as two layers at different depths, not one locked unit.
+const bylines = $$('.byline');
+if (matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) {
+  const depth = [{reach:4.5, rise:1.8, ease:.075}, {reach:3.2, rise:2.4, ease:.045}];
+  const lean = bylines.map((_, i) => ({x:0, y:0, tx:0, ty:0, ...depth[i % depth.length]}));
+  const clamp = v => Math.max(-1, Math.min(1, v));
+  let frame = 0;
+  const step = () => {
+    let moving = false;
+    bylines.forEach((el, i) => {
+      const p = lean[i];
+      p.x += (p.tx - p.x) * p.ease;
+      p.y += (p.ty - p.y) * p.ease;
+      moving ||= Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > .02;
+      el.style.translate = `${p.x.toFixed(2)}px ${p.y.toFixed(2)}px`;
+    });
+    frame = moving ? requestAnimationFrame(step) : 0;
+  };
+  const aim = (x, y) => {
+    bylines.forEach((el, i) => {
+      const r = el.getBoundingClientRect(), p = lean[i];
+      // Measure from where the subtitle rests, not where it has drifted to.
+      p.tx = clamp((x - (r.left + r.width / 2 - p.x)) / innerWidth * 2) * p.reach;
+      p.ty = clamp((y - (r.top + r.height / 2 - p.y)) / innerHeight * 2) * p.rise;
+    });
+    frame ||= requestAnimationFrame(step);
+  };
+  document.addEventListener('pointermove', e => aim(e.clientX, e.clientY));
+  document.documentElement.addEventListener('pointerleave', () => {
+    lean.forEach(p => { p.tx = p.ty = 0; });
+    frame ||= requestAnimationFrame(step);
+  });
+}
+
 // Keep a deep-linked dialog from opening on top of the opening title.
 const splash = $('.splash');
 function finishIntro() {

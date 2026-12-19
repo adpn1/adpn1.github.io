@@ -557,13 +557,54 @@ if (splash.getAnimations?.().length) {
   document.addEventListener('keydown', finishIntro);
 } else finishIntro();
 
+// Keyboard click, synthesized: a filtered noise snap plus a low thock, then a quieter key-up click.
+// Five key voices, picked at random (never the same twice running) and nudged in pitch and level each press.
+const KEY_VOICES = [
+  {snap:3200, q:1.2, len:.018, thock:180},
+  {snap:2400, q:.9,  len:.026, thock:140},
+  {snap:4100, q:1.6, len:.012, thock:225},
+  {snap:2800, q:1.1, len:.021, thock:160},
+  {snap:3600, q:1.4, len:.015, thock:200},
+];
+let keyNoise, lastVoice = -1;
+const jitter = (v, amount) => v * (1 + (Math.random() * 2 - 1) * amount);
+function snap(ctx, t, freq, q, len, peak) {
+  keyNoise ??= (() => {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * .25, ctx.sampleRate), d = buffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return buffer;
+  })();
+  const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+  source.buffer = keyNoise;
+  filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = q;
+  gain.gain.setValueAtTime(peak, t);
+  gain.gain.exponentialRampToValueAtTime(.0001, t + len);
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start(t, Math.random() * .2, len + .01);
+}
+function keyClick() {
+  const ctx = audioForHover();
+  if (!ctx) return;
+  const play = () => {
+    let i;
+    do i = Math.floor(Math.random() * KEY_VOICES.length); while (i === lastVoice && KEY_VOICES.length > 1);
+    lastVoice = i;
+    const v = KEY_VOICES[i], t = ctx.currentTime, level = jitter(1, .15);
+    snap(ctx, t, jitter(v.snap, .08), v.q, jitter(v.len, .2), .16 * level);
+    drop(ctx, t, jitter(v.thock, .1), v.thock * .55, .05 * level, .035);
+    snap(ctx, t + jitter(.07, .3), jitter(v.snap * 1.3, .08), v.q, v.len * .6, .05 * level);
+  };
+  if (ctx.state === 'running') play();
+  else ctx.resume().then(play, () => {});   // the first key press is also what unlocks audio
+}
+
 // Joke search: any key types the next letter of PHRASE; one key past the end clears it.
 const PHRASE = 'I<3Roonie', search = $('#q');
 let typed = 0;
-search.addEventListener('input', event => {
+search.addEventListener('input', () => {
   const length = search.value.length;
   typed = length > typed ? (typed >= PHRASE.length ? 0 : typed + 1) : Math.min(length, PHRASE.length);
   search.value = PHRASE.slice(0, typed);
-  hoverTick(event);
+  keyClick();
 });
 

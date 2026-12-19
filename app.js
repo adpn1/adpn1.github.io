@@ -296,7 +296,9 @@ function route() {
     if (repos) {
       catalog.replaceChildren(...window.GITHUB_PROJECTS.map(repositoryTile));
     } else {
-      const items = hash==='#all-work' ? projects : projects.filter(item => item.sound === (hash==='#sound-design'));
+      const items = hash==='#all-work' ? projects
+        : hash==='#sound-design' ? [...projects.filter(item=>item.sound), ...projects.filter(item=>item.alsoSound)]
+        : projects.filter(item=>!item.sound);
       catalog.replaceChildren(...items.map(item=>projectButton(item,true)));
     }
   }

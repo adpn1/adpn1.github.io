@@ -1,0 +1,521 @@
+'use strict';
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+
+const data = window.SITE_DATA;
+const seconds = {mg9:30.1, mg10:110, mg3:32.6, desert:15.7, mg0:33.7, mg4:38.8,
+  mg6:7.3, mg1:8, snow:19.9, mg8:8.6, mg7:23.8, mg2:8, fossil:17.8, mg5:8.1};
+// RMS levels from 100 equally spaced intervals in each sound project.
+const waveforms = {
+  desert: [10,9,10,10,19,20,21,21,20,22,19,18,19,18,16,18,14,14,11,13,12,14,12,12,9,8,7,8,8,8,18,18,14,17,14,17,13,20,20,21,22,20,17,18,17,15,17,17,14,12,12,11,11,12,11,14,12,11,12,10,11,10,10,7,9,10,15,14,15,12,22,23,23,19,17,18,16,18,16,17,15,13,15,14,15,14,12,11,24,16,11,12,8,7,7,5,4,3,2,1],
+  snow: [9,8,7,6,7,9,9,8,8,7,9,17,18,24,16,15,17,14,12,13,11,13,10,12,11,12,11,10,8,8,5,5,7,7,19,19,17,15,13,14,17,14,15,12,11,14,14,13,10,11,21,18,16,14,11,12,8,7,8,6,6,6,10,9,9,11,11,9,8,7,19,12,10,14,11,10,9,8,10,12,17,13,12,10,11,9,9,10,8,9,8,7,6,7,5,5,4,4,4,2],
+  fossil: [14,22,22,22,23,21,22,20,21,17,16,16,17,15,12,10,10,8,7,7,8,6,7,7,5,5,4,7,5,4,5,4,5,4,5,4,6,11,8,7,6,5,8,23,23,23,24,22,19,18,18,20,17,18,18,15,15,15,13,12,13,9,10,11,16,14,10,15,12,10,9,10,14,12,9,12,10,9,9,11,10,9,11,9,11,9,7,8,6,6,5,4,4,3,3,2,2,2,1,1]
+};
+const projects = [...data.VIDEO_DATA, ...data.AUDIO_DATA].map(item => ({
+  ...item,
+  sound: data.AUDIO_DATA.includes(item),
+  duration: seconds[item.id] || 0,
+  poster: seconds[item.id] ? 'media/'+item.id+'.webp' : item.src.replace('/upload/', '/upload/so_2,q_auto,w_960/').replace('.mp4','.jpg'),
+  local: seconds[item.id] ? 'media/'+item.id+'.mp4' : null
+}));
+const order = new Map(Object.keys(seconds).map((id, index) => [id, index]));
+projects.sort((a,b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+
+function icon(id) {
+  return '<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+}
+function changeIcon(button, id, label) {
+  button.querySelector('use').setAttribute('href','#'+id);
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+function time(value) {
+  const s = Math.round(value || 0);
+  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+function pad(value) { return String(value).padStart(2,'0'); }
+
+const video = $('#video'), player = $('#player'), seek = $('#seek'), level = $('#level');
+const pageSize = 5;
+const pages = Math.ceil(projects.length / pageSize);
+let playingIndex = 0, page = 0, sources = [], resumeAt = 0;
+const current = () => projects[playingIndex];
+let previewRequest, objectURL, pendingPlay = false;
+const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+
+function projectButton(item, library) {
+  const button = document.createElement('button');
+  const active = item === current();
+  button.type = 'button';
+  button.className = library ? 'tile' : 'track';
+  button.addEventListener('pointerenter',hoverTick);
+  button.innerHTML = '<img alt=""><span class="track-info"><b></b><span></span></span>'+
+    '<time>'+time(item.duration)+'</time>';
+  button.querySelector('img').src = item.poster;
+  button.querySelector('b').textContent = item.title;
+  button.querySelector('.track-info span').textContent = item.subtitle;
+  if (active) button.setAttribute('aria-current','true');
+  button.title = item.title+' — '+item.subtitle+' / '+(item.kind || 'Sound design');
+  button.onclick = () => {
+    if (library) hideDialog();
+    if (library || $('#player').getBoundingClientRect().top < -20) {
+      player.focus({preventScroll:true});
+      $('.console').scrollIntoView({block:'nearest'});
+    }
+    if (!library && active) toggle();
+    else selectProject(projects.indexOf(item),true);
+  };
+  return button;
+}
+function renderPlaylist() {
+  const list = $('#playlist');
+  const start = page * pageSize;
+  const slice = projects.slice(start,start+pageSize);
+  $('#position').textContent = pad(page+1)+' / '+pad(pages);
+  list.replaceChildren(...slice.map(item=>projectButton(item,false)));
+  list.style.gridTemplateRows = 'repeat('+pageSize+',1fr)';
+}
+function turnPage(dir) {
+  page = (page + dir + pages) % pages;
+  renderPlaylist();
+}
+$('#back').onclick = () => turnPage(-1);
+$('#forward').onclick = () => turnPage(1);
+
+function showWaveform(id) {
+  const levels = waveforms[id];
+  const wave = $('#wave');
+  wave.replaceChildren();
+  wave.hidden = !levels;
+  if (!levels) return;
+  for (const level of levels) {
+    const bar = document.createElement('i');
+    bar.style.height = level+'px';
+    wave.append(bar);
+  }
+}
+function drawSeek() {
+  const percent = 100 * seek.value / seek.max;
+  seek.style.setProperty('--p',percent+'%');
+  $('#wave').style.setProperty('--p',percent+'%');
+  $('#elapsed').textContent = time(Number(seek.value));
+}
+function progress() {
+  const duration = Number.isFinite(video.duration) ? video.duration : current().duration;
+  seek.max = duration || 1;
+  seek.value = video.currentTime;
+  drawSeek();
+  $('#duration').textContent = time(duration);
+  seek.setAttribute('aria-valuetext',time(video.currentTime)+' of '+time(duration));
+}
+function playbackState() {
+  const playing = !video.paused && !video.ended;
+  $('.deck').classList.toggle('playing',playing);
+  player.classList.toggle('ended',video.ended);
+  changeIcon($('#toggle'),playing?'pause':'play',playing?'Pause':'Play');
+  $('#cover').setAttribute('aria-label',(playing?'Pause ':'Play ')+current().title);
+}
+function play() {
+  if (previewRequest) {
+    pendingPlay = true;
+    return;
+  }
+  video.play().catch(error => {
+    if (error.name === 'AbortError' || error.name === 'NotSupportedError') return;
+    playbackState();
+    if (error.name !== 'NotAllowedError') $('#media-error').hidden = false;
+  });
+}
+// The project's Python preview server doesn't handle byte ranges. Local blob
+// URLs let the browser seek without changing the server or the public site.
+async function loadPreview(url) {
+  const request = new AbortController();
+  previewRequest = request;
+  try {
+    const response = await fetch(url,{signal:request.signal});
+    if (!response.ok) throw new Error();
+    const blob = await response.blob();
+    if (request.signal.aborted) return;
+    objectURL = URL.createObjectURL(blob);
+    video.src = objectURL;
+  } catch {
+    if (request.signal.aborted) return;
+    video.src = url;
+  }
+  previewRequest = null;
+  if (pendingPlay) play();
+}
+function selectProject(index, autoplay = false) {
+  const focusList = $('#playlist').contains(document.activeElement);
+  video.pause();
+  previewRequest?.abort();
+  previewRequest = null;
+  pendingPlay = false;
+  if (objectURL) URL.revokeObjectURL(objectURL);
+  objectURL = null;
+  playingIndex = (index+projects.length)%projects.length;
+  page = Math.floor(playingIndex/pageSize);
+  const item = current();
+  player.classList.remove('started','ended');
+  $('#media-error').hidden = true;
+  $('#media-error a').href = item.src;
+  $('.console .bar h2 span').textContent = 'Featured Work';
+  showWaveform(item.id);
+  $('#title').textContent = item.title;
+  $('#artist').textContent = item.subtitle;
+  $('#kind').textContent = item.kind || 'Sound design';
+  video.setAttribute('aria-label',item.title+' by '+item.subtitle);
+  video.poster = item.poster;
+  // Local previews work offline. The hosted site uses the original masters first.
+  const local = localPreview || !location.hostname || !navigator.onLine;
+  sources = (local ? [item.local,item.src] : [item.src,item.local]).filter(Boolean);
+  resumeAt = 0;
+  video.removeAttribute('src');
+  video.load();
+  if (localPreview && item.local) loadPreview(sources.shift());
+  else video.src = sources.shift();
+  renderPlaylist();
+  if (focusList) $('.track[aria-current]').focus({preventScroll:true});
+  progress();
+  playbackState();
+  if (autoplay) play();
+}
+function toggle() {
+  if (!$('#media-error').hidden) return selectProject(playingIndex,true);
+  if (video.paused) play();
+  else video.pause();
+}
+video.addEventListener('loadedmetadata',()=>{
+  if (resumeAt) video.currentTime = resumeAt;
+  resumeAt = 0;
+  progress();
+});
+video.addEventListener('playing',()=>{
+  player.classList.add('started');
+  const item = current();
+  $('.console .bar h2 span').textContent = item.title + ' — ' + item.subtitle;
+});
+video.addEventListener('error',()=>{
+  if (!video.error) return;
+  if (sources.length) {
+    resumeAt = video.currentTime;
+    video.src = sources.shift();
+    play();
+  } else {
+    $('#media-error').hidden = false;
+    playbackState();
+  }
+});
+for (const event of ['play','pause','ended']) video.addEventListener(event,playbackState);
+video.addEventListener('timeupdate',progress);
+$('#cover').onclick = $('#toggle').onclick = toggle;
+$('#prev').onclick = () => selectProject(playingIndex-1,true);
+$('#next-btn').onclick = () => selectProject(playingIndex+1,true);
+seek.oninput = () => {
+  const t = Number(seek.value);
+  if (video.readyState < 1) {
+    resumeAt = t;
+    play();
+  } else {
+    video.currentTime = t;
+    player.classList.add('started');
+  }
+  drawSeek();
+};
+function updateVolume() {
+  const volume = video.muted ? 0 : video.volume;
+  level.value = volume;
+  level.style.setProperty('--p',volume*100+'%');
+  changeIcon($('#mute'),volume?'volume':'muted',volume?'Mute':'Unmute');
+}
+level.oninput = () => {
+  video.volume = Number(level.value);
+  video.muted = !video.volume;
+};
+video.addEventListener('volumechange',updateVolume);
+$('#mute').onclick = () => {
+  if (!video.volume) { video.volume = .75; video.muted = false; }
+  else video.muted = !video.muted;
+};
+async function expand() {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  if (player.requestFullscreen) {
+    try { await player.requestFullscreen(); return; } catch {}
+  }
+  if (video.webkitEnterFullscreen) {
+    if (!video.readyState) {
+      video.addEventListener('loadedmetadata',()=>video.webkitEnterFullscreen(),{once:true});
+      play();
+    } else video.webkitEnterFullscreen();
+  } else window.open(current().src,'_blank','noopener');
+}
+$('#fullscreen').onclick = expand;
+document.addEventListener('fullscreenchange',()=>{
+  changeIcon($('#fullscreen'),'full',document.fullscreenElement?'Exit fullscreen':'Fullscreen');
+});
+player.onkeydown = e => {
+  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.altKey || e.metaKey) return;
+  if ((e.key===' ' && e.target === player) || e.key==='k') toggle();
+  else if (e.key==='f') expand();
+  else if (e.key==='m') $('#mute').click();
+  else if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
+    seek.value = Number(seek.value)+(e.key==='ArrowRight'?5:-5);
+    seek.oninput();
+  } else return;
+  e.preventDefault();
+};
+selectProject(0);
+
+const library = $('#library'), inquiry = $('#inquiry');
+const filters = $$('.filters a');
+function hideDialog() {
+  $('dialog[open]')?.close();
+  history.replaceState(null,'',location.pathname + location.search);
+}
+function route() {
+  const hash = location.hash;
+  const gallery = filters.some(link=>link.hash===hash);
+  const dialog = gallery ? library : hash==='#contact' ? inquiry : null;
+  const active = $('dialog[open]');
+  if (active && active!==dialog) active.close();
+  if (!dialog) {
+    if (hash==='#home') window.scrollTo(0,0);
+    return;
+  }
+  pendingPlay = false;
+  video.pause();
+  if (gallery) {
+    const repos = hash==='#other-projects';
+    $('#library-title span').textContent = repos ? 'Other Projects' : 'All Projects';
+    filters.forEach(a=>{
+      if(a.hash === hash) a.setAttribute('aria-current','true');
+      else a.removeAttribute('aria-current');
+    });
+    const catalog = $('#catalog');
+    if (repos) {
+      catalog.replaceChildren(...window.GITHUB_PROJECTS.map(repositoryTile));
+    } else {
+      const items = hash==='#all-work' ? projects : projects.filter(item => item.sound === (hash==='#sound-design'));
+      catalog.replaceChildren(...items.map(item=>projectButton(item,true)));
+    }
+  }
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+for (const modal of [library,inquiry]) {
+  modal.querySelector('.close').onclick = hideDialog;
+  modal.oncancel = e => { e.preventDefault(); hideDialog(); };
+  modal.onclick = e => {
+    const r = modal.getBoundingClientRect();
+    if (e.target===modal && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) hideDialog();
+  };
+}
+window.addEventListener('hashchange',route);
+$('.brand').onclick = e => {
+  e.preventDefault();
+  history.replaceState(null,'',location.pathname+location.search);
+  window.scrollTo(0,0);
+};
+
+function repositoryTile(project) {
+  const link = document.createElement('a');
+  link.className = 'tile repository';
+  link.href = 'https://github.com/'+project.repo;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const badge = document.createElement('span');
+  badge.className = 'repo-preview';
+  badge.dataset.icon = project.icon || 'gh';
+  badge.setAttribute('aria-hidden','true');
+  badge.innerHTML = project.icon==='bird' ? '<img src="assets/roonie-bird-180.png" alt="">' :
+    icon(project.icon==='motion' ? 'motion' : 'gh');
+  const info = document.createElement('span');
+  info.className = 'track-info';
+  const label = document.createElement('b'), text = document.createElement('span');
+  label.textContent = project.name+' »';
+  text.textContent = project.description;
+  info.append(label,text);
+  link.append(badge,info);
+  link.addEventListener('pointerenter',hoverTick);
+  return link;
+}
+
+const [intro,name,rest] = data.INTRO_TEXT.split(/(Aidan "Roonie" Polanco)/);
+$('#intro').append(intro);
+if (name) {
+  const credit = document.createElement('strong');
+  credit.textContent = name;
+  $('#intro').append(credit,rest);
+}
+const names = $('#names');
+for (const name of data.COLLABORATORS) {
+  const item = document.createElement('span');
+  item.textContent = name;
+  names.append(item);
+}
+// Two identical strips meet at the loop point. Only the original is read aloud.
+const repeat = names.cloneNode(true);
+repeat.removeAttribute('id');
+repeat.setAttribute('aria-hidden','true');
+names.after(repeat);
+
+for(const box of $$('.socials')) {
+  for(const item of data.SOCIALS_DATA.filter(i=>!i.hidden)) {
+    const link = document.createElement('a');
+    link.href = item.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.innerHTML = icon(item.id)+'<span></span>'+icon('external');
+    link.querySelector('span').textContent = item.platform;
+    link.title = item.handle;
+    link.setAttribute('aria-label',item.platform+' — '+item.handle);
+    box.append(link);
+  }
+}
+for(const a of $$('.email')) {
+  a.textContent = data.INQUIRE_EMAIL;
+  a.href = 'mailto:'+data.INQUIRE_EMAIL;
+}
+for(const button of $$('.copy')) button.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(data.INQUIRE_EMAIL);
+    button.textContent = 'Copied!';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(button.previousElementSibling);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = 'Selected';
+  }
+  setTimeout(()=>button.textContent='Copy',2000);
+};
+
+const form = $('#inquiry form'), statusLine = $('#status');
+const send = $('button[type="submit"]');
+const checks = {
+  name: v => !v && 'Add your name so I know who’s writing.',
+  email: v => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && 'Enter a complete email address.',
+  budget: v => (form.elements.budget.validity.badInput || (v && Number(v)<70)) && 'Budgets start at $70. Leave it blank if you’re not sure yet.',
+  message: v => v.length<10 && 'Tell me a bit more about your project (at least 10 characters).'
+};
+form.oninput = e => {
+  if (e.target.hasAttribute('aria-invalid')) {
+    e.target.removeAttribute('aria-invalid');
+    e.target.removeAttribute('aria-describedby');
+    statusLine.textContent='';
+  }
+};
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (send.disabled) return;
+  const values = Object.fromEntries(new FormData(form));
+  for(const [key,check] of Object.entries(checks)) {
+    const error = check(values[key].trim());
+    if (error) {
+      statusLine.textContent = error;
+      const field = form.elements[key];
+      field.setAttribute('aria-invalid','true');
+      field.setAttribute('aria-describedby','status');
+      field.focus();
+      return;
+    }
+  }
+  send.disabled = true;
+  send.querySelector('span').textContent='Sending…';
+  statusLine.textContent='';
+  try {
+    const response = await fetch('https://api.web3forms.com/submit',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({
+        ...values, access_key:data.CONTACT_FORM_KEY, from_name:'heyroonie.com',
+        subject:'New inquiry from '+values.name+' ('+values.service+')',
+        budget:values.budget?'$'+values.budget:'Not given',
+        studio:values.studio || 'Not given', deadline:values.deadline || 'Not given',
+        botcheck:values.botcheck?true:''
+      }),
+      signal:AbortSignal.timeout(20000)
+    });
+    if (!response.ok || !(await response.json()).success) throw new Error();
+    form.hidden = true;
+    $('#success').hidden = false;
+    $('#success p').textContent = 'Thanks, '+values.name+'. I’ll reply to '+values.email+' soon.';
+    $('#success').focus();
+  } catch {
+    statusLine.textContent='Couldn’t send. Try again or use the email below.';
+  } finally {
+    send.disabled = false;
+    send.querySelector('span').textContent='Send message';
+  }
+};
+$('#success button').onclick = () => {
+  form.reset();
+  form.hidden = false;
+  $('#success').hidden = true;
+  form.elements.name.focus();
+};
+// Only interactive targets make sound. Keep the mix clean during playback.
+let hoverAudio, splatSound, lastTick = -Infinity, lastSplat = -Infinity;
+function audioForHover() {
+  if (!window.AudioContext || !video.paused || document.body.classList.contains('arrange')) return;
+  try {
+    hoverAudio ??= new AudioContext();
+    return hoverAudio;
+  } catch { return; }
+}
+function enableHoverAudio() {
+  const ctx = audioForHover();
+  if (ctx?.state === 'suspended') ctx.resume().catch(()=>{});
+}
+document.addEventListener('pointerdown',enableHoverAudio);
+document.addEventListener('keydown',enableHoverAudio);
+function drop(ctx,t,start,end,peak,length) {
+  const tone = ctx.createOscillator(), volume = ctx.createGain();
+  tone.frequency.setValueAtTime(start,t);
+  tone.frequency.exponentialRampToValueAtTime(end,t+length*.8);
+  volume.gain.setValueAtTime(0,t);
+  volume.gain.linearRampToValueAtTime(peak,t+.004);
+  volume.gain.exponentialRampToValueAtTime(.0001,t+length);
+  tone.connect(volume).connect(ctx.destination);
+  tone.start(t);
+  tone.stop(t+length);
+}
+function hoverTick(event) {
+  if (event.pointerType==='touch' || performance.now()-lastTick<65) return;
+  const ctx = audioForHover();
+  if (ctx?.state !== 'running') return;
+  lastTick = performance.now();
+  drop(ctx,ctx.currentTime,760,410,.055,.075);
+}
+function birdSplat(event) {
+  if (event.pointerType==='touch' || performance.now()-lastSplat<210) return;
+  const ctx = audioForHover();
+  if (ctx?.state !== 'running') return;
+  lastSplat = performance.now();
+  splatSound ??= fetch('sounds/bird-hover.wav').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b));
+  splatSound.then(buffer=>{
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.value = .5;
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+  }).catch(()=>{ splatSound = null; });
+}
+for (const link of $$('header nav a')) link.addEventListener('pointerenter',hoverTick);
+$('.brand img').addEventListener('pointerenter',birdSplat);
+
+// Keep a deep-linked dialog from opening on top of the opening title.
+const splash = $('.splash');
+function finishIntro() {
+  if (!splash.isConnected) return;
+  splash.remove();
+  document.removeEventListener('keydown', finishIntro);
+  route();
+}
+if (splash.getAnimations?.().length) {
+  splash.onanimationend = splash.onanimationcancel = splash.onclick = finishIntro;
+  document.addEventListener('keydown', finishIntro);
+} else finishIntro();
+

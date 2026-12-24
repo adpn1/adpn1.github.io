@@ -59,6 +59,7 @@ window.SITE_DATA = {
       { id: "1GOpHGQN3lHKDC51LC4a4F", title: "Demons (Over & Gone) *INTRO*", subtitle: "YellsXOXO", poster: "https://i.scdn.co/image/ab67616d00001e02f92ace568fc7ee92104f0aac" },
       { id: "4m4xHLYuNQ9VPKwm3eNg9p", title: "Lost Cause", subtitle: "YellsXOXO", poster: "https://i.scdn.co/image/ab67616d00001e02f92ace568fc7ee92104f0aac" },
       { id: "18fDwWqYzl2taDq1BbK0xU", title: "4 out of 8", subtitle: "Help Ni69er", poster: "https://i.scdn.co/image/ab67616d00001e02a60e5493b41e2e91e06b050e" },
+      { id: "23WMT3RZZx9wOWCKZtLyKA", title: "West Coast Bop", subtitle: "Ulises2kk", poster: "https://i.scdn.co/image/ab67616d00001e026f32f572a482041527c904e9" },
     ],
   },
 

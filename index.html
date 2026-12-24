@@ -135,6 +135,7 @@
         <div class="console">
           <div class="bar">
             <h2><svg class="star"><use href="#star"/></svg><span>Featured Work</span></h2>
+            <a class="bar-link" id="listen" target="_blank" rel="noopener noreferrer" hidden><svg aria-hidden="true"><use href="#sp"/></svg>Listen on Spotify</a>
           </div>
           <div class="player" id="player" tabindex="0" role="group" aria-label="Video player">
             <div class="screen">
@@ -173,6 +174,25 @@
           <div id="playlist"></div>
           <a href="#all-work" class="archive-link">View all projects »</a>
         </section>
+      </section>
+      <section class="music" aria-labelledby="music-title">
+        <div class="bar">
+          <h2 id="music-title"><svg class="star"><use href="#star"/></svg>My Music</h2>
+          <a class="bar-link" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#sp"/></svg>Open playlist</a>
+        </div>
+        <div class="mix">
+          <img src="assets/roonie-bird-180.png" alt="">
+          <div><h3></h3><p></p></div>
+          <button class="gel" id="play-songs" type="button"><svg aria-hidden="true"><use href="#play"/></svg>Play</button>
+        </div>
+        <div id="deck" hidden></div>
+        <div id="songs" role="group" aria-label="Songs"></div>
+        <div id="wheel" role="group" aria-label="Click wheel">
+          <button type="button" aria-label="Previous song"><svg aria-hidden="true"><use href="#next"/></svg></button>
+          <button type="button" aria-label="Next song"><svg aria-hidden="true"><use href="#next"/></svg></button>
+          <button type="button" aria-label="Play"><svg aria-hidden="true"><use href="#play"/></svg></button>
+        </div>
+        <p id="deck-error" role="alert" hidden>Can’t load the player here. <a target="_blank" rel="noopener noreferrer">Listen on Spotify</a></p>
       </section>
       <section class="profile" id="about">
         <div class="bio">

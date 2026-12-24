@@ -1,0 +1,26 @@
+# Keeps the My Music songs on heyroonie.com in step with the Spotify playlist.
+# The list goes on its own `playlist` branch, so it never gets in the way of publish.ps1.
+name: Update My Music
+on:
+  schedule:
+    - cron: "23 */3 * * *" # every 3 hours; GitHub pauses this after 60 days without changes to the repo
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button on GitHub's Actions tab
+permissions:
+  contents: write
+concurrency: playlist
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/playlist.py > playlist.json
+      - name: Save the list if it changed
+        run: |
+          tree=$(printf '100644 blob %s\tplaylist.json\n' "$(git hash-object -w playlist.json)" | git mktree)
+          if git fetch -q origin playlist && [ "$tree" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then echo "No change"; exit; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git push -f origin "$(git commit-tree "$tree" -m 'Update playlist'):refs/heads/playlist"

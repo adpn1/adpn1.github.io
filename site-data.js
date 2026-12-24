@@ -25,6 +25,7 @@ window.SITE_DATA = {
   ],
 
   // `alsoSound: true` also lists a video under Sound Design (v2).
+  // `spotify` adds a "Listen on Spotify" link while that project is selected (v2).
   VIDEO_DATA: [
     { id: "mg9", ar: 16 / 9, row: 0, title: "A New Genre 3", kind: "Promo", subtitle: "YhapoJJ", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/YhapoJJ_ANG3_Promo.mp4" },
     { id: "mg3", ar: 1612 / 1080, row: 0, title: "Live2Die", kind: "Promo", subtitle: "Usedmp5", alsoSound: true, src: "https://res.cloudinary.com/hyo5qgsm/video/upload/usedmp5_FINAL_1.mp4" },
@@ -35,9 +36,31 @@ window.SITE_DATA = {
     { id: "mg0", ar: 16 / 9, row: 2, title: "Percatric.com", kind: "Promo", subtitle: "Percatric", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/vfx_master.mp4" },
     { id: "mg2", ar: 9 / 16, row: 3, title: "I know if i go", kind: "Canvas", subtitle: "Gio", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/Main_IKIIG_Canvas.mp4" },
     { id: "mg7", ar: 4 / 3, row: 3, title: "Return of the packrunners", kind: "Promo", subtitle: "Redwick Valley x Dark Fun Farms", alsoSound: true, src: "https://res.cloudinary.com/hyo5qgsm/video/upload/FINAL.mp4" },
-    { id: "mg8", ar: 1, row: 3, title: "Stimmy", kind: "Promo + Canvas", subtitle: "Smokingskul", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/cashless_for_animate_2.mp4" },
+    { id: "mg8", ar: 1, row: 3, title: "Stimmy", kind: "Promo + Canvas", subtitle: "Roon1e x Smokingskul", spotify: "https://open.spotify.com/track/7AAkSLQyNAJnSKMgkx9Coi", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/cashless_for_animate_2.mp4" },
     { id: "mg5", ar: 16 / 9, row: 4, title: "You fucking idiot", kind: "Beat visualizer", subtitle: "Glozula", src: "https://res.cloudinary.com/hyo5qgsm/video/upload/Main.mp4" },
   ],
+
+  // My Music panel (v2). Songs follow the Spotify playlist in `href` by themselves: GitHub checks it every 3 hours
+  // (.github/workflows/playlist.yml) and saves the list at `live`. `songs` only shows when that can't be reached.
+  MUSIC_DATA: {
+    title: "Produced by Roon1e",
+    href: "https://open.spotify.com/playlist/35aHK3b46gNNPoQje5CXPT",
+    live: "https://raw.githubusercontent.com/adpn1/adpn1.github.io/playlist/playlist.json",
+    songs: [
+      { id: "2RdGMk1dmDxfmjyVs060WC", title: "Fried", subtitle: "Barretta", poster: "https://i.scdn.co/image/ab67616d00001e02e05bf2f2533c2a3972d1e334" },
+      { id: "5hgF94xaZY4YH9UaMP6ees", title: "Outta Luck", subtitle: "Roon1e x 1oneam", poster: "https://i.scdn.co/image/ab67616d00001e02f9867f903dbc49e75b614665" },
+      { id: "7AAkSLQyNAJnSKMgkx9Coi", title: "Stimmy", subtitle: "Roon1e x Smokingskul", poster: "https://i.scdn.co/image/ab67616d00001e02450696c640279f747eed3253" },
+      { id: "1T5xFKxA1dFsFehqcqcWSw", title: "miss yho turn", subtitle: "Drome", poster: "https://i.scdn.co/image/ab67616d00001e02553b5bab6db7c542f91c2f3f" },
+      { id: "3393sSTZFkLRBSvgm3sEf7", title: "know u", subtitle: "mbthewave", poster: "https://i.scdn.co/image/ab67616d00001e0280b3ea4e0f050552d532ca2a" },
+      { id: "5ZQ8Rb2OwItbW2vTf5h3Pj", title: "CROWS", subtitle: "Nacht", poster: "https://i.scdn.co/image/ab67616d00001e02e38a6c693d67a7e6e6e69000" },
+      { id: "6vtQMDATZpZ5AKMCejK89O", title: "LOBOTOMY", subtitle: "Nacht", poster: "https://i.scdn.co/image/ab67616d00001e02e38a6c693d67a7e6e6e69000" },
+      { id: "1vG07IEpJBQYEV967Efg7C", title: "TWEAKER", subtitle: "Nacht", poster: "https://i.scdn.co/image/ab67616d00001e02e38a6c693d67a7e6e6e69000" },
+      { id: "6OjPlWndyXEZZ2RkOaDUC1", title: "jester of the dark", subtitle: "Nacht", poster: "https://i.scdn.co/image/ab67616d00001e0257eded0b8f9de7cc97c2e2fa" },
+      { id: "1GOpHGQN3lHKDC51LC4a4F", title: "Demons (Over & Gone) *INTRO*", subtitle: "YellsXOXO", poster: "https://i.scdn.co/image/ab67616d00001e02f92ace568fc7ee92104f0aac" },
+      { id: "4m4xHLYuNQ9VPKwm3eNg9p", title: "Lost Cause", subtitle: "YellsXOXO", poster: "https://i.scdn.co/image/ab67616d00001e02f92ace568fc7ee92104f0aac" },
+      { id: "18fDwWqYzl2taDq1BbK0xU", title: "4 out of 8", subtitle: "Help Ni69er", poster: "https://i.scdn.co/image/ab67616d00001e02a60e5493b41e2e91e06b050e" },
+    ],
+  },
 
   INQUIRE_EMAIL: "heyroonie@gmail.com",
   // Web3Forms access key for the v2 contact form (delivers to heyroonie@gmail.com).
@@ -55,10 +78,11 @@ window.SITE_DATA = {
     { cat: "bundles", service: "Motion graphics + sound — 1 min+", rate: "$190+", was: "$220+", note: "" },
   ],
 
+  // `cta` replaces the platform name as the link text (v2).
   SOCIALS_DATA: [
     { id: "ig", key: "isIg", platform: "Instagram", handle: "@heyroon1e", href: "https://www.instagram.com/heyroon1e/" },
     { id: "li", key: "isLi", platform: "LinkedIn", handle: "Aidan Polanco", href: "https://www.linkedin.com/in/aidan-polanco-b5b87139a" },
-    { id: "sp", key: "isSp", platform: "Spotify", handle: "Roon1e", href: "https://open.spotify.com/artist/71MLNTtOyAR4Lij1o0P0ps" },
+    { id: "sp", key: "isSp", platform: "Spotify", cta: "Hear my music", handle: "Roon1e", href: "https://open.spotify.com/artist/71MLNTtOyAR4Lij1o0P0ps" },
     { id: "gh", key: "isGh", platform: "GitHub", handle: "adpn1", href: "https://github.com/adpn1" },
     // TEMP HIDDEN: Fiverr link. Delete `hidden: true` to show it again.
     { id: "fv", key: "isFv", platform: "Fiverr", handle: "Hire me!", href: "https://www.fiverr.com/s/3A8XlVA", hidden: true },

@@ -165,6 +165,8 @@ function selectProject(index, autoplay = false) {
   $('#title').textContent = item.title;
   $('#artist').textContent = item.subtitle;
   $('#kind').textContent = item.kind || 'Sound design';
+  $('#listen').hidden = !item.spotify;
+  if (item.spotify) $('#listen').href = item.spotify;
   video.setAttribute('aria-label',item.title+' by '+item.subtitle);
   video.poster = item.poster;
   // Local previews work offline. The hosted site uses the original masters first.
@@ -362,6 +364,197 @@ repeat.removeAttribute('id');
 repeat.setAttribute('aria-hidden','true');
 names.after(repeat);
 
+// My Music: an iPod. The covers and wheel are ours, the sound is Spotify's player. It only loads on the first play,
+// then sits where the playlist card was.
+let songs = [], covers = [];
+let song = -1, songPlaying = false, songRequest = 0, spotify, spotifyScript;
+$('.mix h3').textContent = data.MUSIC_DATA.title;
+for (const link of $$('.music a')) link.href = data.MUSIC_DATA.href;
+
+// The covers turn like an iPod's Cover Flow. `spot` is the song in the middle right now and `goal` is where it's heading.
+// Both keep counting past the last song, so the row loops and never rewinds.
+const flow = $('#songs'), wheel = $('#wheel'), lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
+const [skipBack, skipOn, wheelPlay] = wheel.children;
+let spot = 0, goal = 0, front = -1, glideFrame = 0, glideTime = 0;
+const loop = (value, size = songs.length) => (value % size + size) % size;
+const shortWay = (value, size = songs.length) => loop(value+size/2,size)-size/2;
+const picked = () => loop(Math.round(goal));
+function drawFlow() {
+  covers.forEach((cover,index)=>{
+    const offset = shortWay(index-spot), far = Math.abs(offset), near = Math.min(far,1);
+    cover.hidden = far > 7;
+    cover.style.transform = 'translateX('+Math.sign(offset)*(near*66+(far-near)*48)+'px) translateZ('+near*-50+'px) rotateY('+Math.sign(offset)*near*-58+'deg)';
+    cover.style.zIndex = 99-Math.round(far*9);
+    cover.style.setProperty('--front',1-near);
+    // Covers fade where the loop joins, so none jumps from one side to the other.
+    cover.style.opacity = songs.length<3 ? 1 : Math.min(1,(songs.length/2-far)*2);
+  });
+  wheel.style.setProperty('--turn',spot*36+'deg');
+  if (front === loop(Math.round(spot))) return;
+  front = loop(Math.round(spot));
+  covers.forEach((cover,index)=>{ cover.tabIndex = index===front ? 0 : -1; });
+  showSongState();
+}
+function glide(now) {
+  const left = goal-spot, was = front;
+  spot = lessMotion.matches || Math.abs(left)<.002 ? goal : spot+left*(1-Math.exp(Math.min(0,glideTime-now)/110));
+  glideTime = now;
+  drawFlow();
+  if (front !== was) wheelTick();
+  glideFrame = spot===goal ? 0 : requestAnimationFrame(glide);
+}
+function spinTo(value) {
+  goal = value;
+  if (glideFrame) return;
+  glideTime = performance.now();
+  glideFrame = requestAnimationFrame(glide);
+}
+// Drag to spin, flick to keep going. `turned` says how many songs a move was worth.
+function dragToSpin(box, turned) {
+  let start, last, speed, dragged = false;
+  box.addEventListener('pointerdown',event=>{
+    if (!event.isPrimary || event.button) return;
+    start = last = event;
+    speed = 0;
+    dragged = false;
+  });
+  box.addEventListener('pointermove',event=>{
+    if (!last || !event.isPrimary) return;
+    if (!event.buttons) { last = null; return; } // let go outside the row
+    if (!dragged && Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<6) return;
+    if (!dragged) box.setPointerCapture(event.pointerId);
+    dragged = true;
+    const turn = turned(last,event);
+    speed += (turn/Math.max(1,event.timeStamp-last.timeStamp)-speed)*.4;
+    last = event;
+    spinTo(goal+turn);
+  });
+  for (const end of ['pointerup','pointercancel']) box.addEventListener(end,event=>{
+    if (last && dragged) spinTo(Math.round(goal+(event.timeStamp-last.timeStamp<80 ? Math.max(-6,Math.min(6,speed*150)) : 0)));
+    last = null;
+  });
+  // The click at the end of a drag isn't a press. Keyboard presses have detail 0.
+  box.addEventListener('click',event=>{ if (dragged && event.detail) event.stopPropagation(); },true);
+}
+dragToSpin(flow,(from,to)=>(from.clientX-to.clientX)/50);
+const wheelAngle = event => {
+  const box = wheel.getBoundingClientRect();
+  return Math.atan2(event.clientY-box.top-box.height/2,event.clientX-box.left-box.width/2);
+};
+dragToSpin(wheel,(from,to)=>shortWay(wheelAngle(to)-wheelAngle(from),Math.PI*2)/(Math.PI/5));
+flow.onkeydown = event => {
+  const step = {ArrowLeft:-1,ArrowRight:1}[event.key];
+  if (!step) return;
+  event.preventDefault();
+  spinTo(Math.round(goal)+step);
+  covers[picked()].focus({preventScroll:true});
+};
+
+const pressSong = index => index===song && spotify ? spotify.togglePlay() : playSong(index);
+const skipSong = step => song<0 ? spinTo(Math.round(goal)+step) : playSong(loop(song+step));
+$('#play-songs').onclick = wheelPlay.onclick = () => pressSong(picked());
+skipBack.onclick = () => skipSong(-1);
+skipOn.onclick = () => skipSong(1);
+function showSongState() {
+  const on = songPlaying && front===song;
+  changeIcon(wheelPlay,on ? 'pause' : 'play',(on ? 'Pause ' : 'Play ')+songs[front].title);
+}
+function showSongs(list) {
+  songs = list;
+  covers = songs.map((item,index)=>{
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label',item.title+' — '+item.subtitle);
+    button.innerHTML = '<img alt="" loading="lazy"><span><b></b><i></i></span>';
+    button.querySelector('img').src = item.poster;
+    button.querySelector('b').textContent = item.title;
+    button.querySelector('i').textContent = item.subtitle;
+    button.onclick = () => pressSong(index);
+    return button;
+  });
+  flow.replaceChildren(...covers);
+  $('.mix p').textContent = songs.length+(songs.length===1 ? ' song' : ' songs');
+  front = -1;
+  drawFlow();
+}
+showSongs(data.MUSIC_DATA.songs);
+// The live list follows the Spotify playlist (content/.github). Without it, the songs in site-data.js stay.
+fetch(data.MUSIC_DATA.live).then(r=>r.ok ? r.json() : []).then(list=>{ if (list.length && song<0) showSongs(list); }).catch(()=>{});
+// One full turn the first time the row is seen, so people notice it spins.
+const firstLook = new IntersectionObserver(([row])=>{
+  if (!row.isIntersecting) return;
+  firstLook.disconnect();
+  if (song>=0) return;
+  spot = goal-songs.length;
+  spinTo(goal);
+},{threshold:.6});
+
+function loadSpotify() {
+  return spotifyScript ??= new Promise((resolve,reject)=>{
+    window.onSpotifyIframeApiReady = resolve;
+    const script = document.createElement('script');
+    script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    script.onerror = () => { spotifyScript = null; reject(); };
+    document.head.append(script);
+  });
+}
+function markSong(index) {
+  song = index;
+  songPlaying = false;
+  covers.forEach((cover,i)=>{
+    if (i===song) cover.setAttribute('aria-current','true');
+    else cover.removeAttribute('aria-current');
+  });
+  if (song>=0) spinTo(Math.round(goal)+shortWay(song-Math.round(goal)));
+  showSongState();
+}
+function closeDeck() {
+  songRequest++;
+  spotify?.destroy();
+  spotify = null;
+  markSong(-1);
+  $('#deck').hidden = true;
+  $('.mix').hidden = false;
+}
+async function playSong(index) {
+  const request = ++songRequest;
+  markSong(index);
+  $('#deck-error').hidden = true;
+  let api;
+  try { api = await loadSpotify(); }
+  catch { closeDeck(); $('#deck-error').hidden = false; return; }
+  if (request !== songRequest) return;
+  // A new player per song: Spotify's own loadUri() adds a Back button step every time.
+  spotify?.destroy();
+  spotify = null;
+  const slot = document.createElement('div');
+  $('#deck').replaceChildren(slot);
+  $('#deck').hidden = false;
+  if (document.activeElement === $('#play-songs')) covers[index].focus({preventScroll:true});
+  $('.mix').hidden = true;
+  api.createController(slot,{uri:'spotify:track:'+songs[index].id,height:80,theme:'dark'},controller=>{
+    spotify = controller;
+    controller.addListener('playback_update',({data:state})=>{
+      if (request !== songRequest) return;
+      // Spotify reports the end as position = duration (twice), still marked as playing.
+      if (state.duration && state.position >= state.duration) {
+        if (index+1 < songs.length) playSong(index+1);
+        else closeDeck();
+        return;
+      }
+      // Only when a song starts, so a late update can't stop a video that was just played.
+      if (!state.isPaused && !songPlaying) { pendingPlay = false; video.pause(); }
+      songPlaying = !state.isPaused;
+      showSongState();
+    });
+    controller.play();
+  });
+  const frame = $('#deck iframe');
+  frame.title = 'Spotify player';
+  frame.loading = 'eager'; // Spotify sets lazy, so the next song wouldn't start while scrolled away or in another tab
+}
+video.addEventListener('play',()=>spotify?.pause());
+
 for(const box of $$('.socials')) {
   for(const item of data.SOCIALS_DATA.filter(i=>!i.hidden)) {
     const link = document.createElement('a');
@@ -369,9 +562,9 @@ for(const box of $$('.socials')) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.innerHTML = icon(item.id)+'<span></span>'+icon('external');
-    link.querySelector('span').textContent = item.platform;
+    link.querySelector('span').textContent = item.cta || item.platform;
     link.title = item.handle;
-    link.setAttribute('aria-label',item.platform+' — '+item.handle);
+    link.setAttribute('aria-label',(item.cta ? item.cta+' on ' : '')+item.platform+' — '+item.handle);
     box.append(link);
   }
 }
@@ -465,7 +658,7 @@ const loadSplat = () => fetch('sounds/bird-hover.wav').then(r=>r.arrayBuffer());
 let splatBytes = loadSplat();
 const splatBuffer = ctx => splatSound ??= splatBytes.then(b=>ctx.decodeAudioData(b.slice(0)));
 function audioForHover() {
-  if (!window.AudioContext || !video.paused || document.body.classList.contains('arrange')) return;
+  if (!window.AudioContext || !video.paused || songPlaying || document.body.classList.contains('arrange')) return;
   try {
     hoverAudio ??= new AudioContext();
     return hoverAudio;
@@ -495,6 +688,10 @@ function hoverTick(event) {
   if (ctx?.state !== 'running') return;
   lastTick = performance.now();
   drop(ctx,ctx.currentTime,760,410,.055,.075);
+}
+// The iPod's click, one per song. It waits for a first press anywhere, so the opening turn is silent.
+function wheelTick() {
+  if (hoverAudio?.state === 'running' && audioForHover()) snap(hoverAudio,hoverAudio.currentTime,2700,1.3,.012,.13);
 }
 function birdSplat(event) {
   if (event.pointerType==='touch' || performance.now()-lastSplat<210) return;
@@ -552,6 +749,7 @@ function finishIntro() {
   if (!splash.isConnected) return;
   splash.remove();
   document.removeEventListener('keydown', finishIntro);
+  firstLook.observe($('.music'));
   route();
 }
 if (splash.getAnimations?.().length) {

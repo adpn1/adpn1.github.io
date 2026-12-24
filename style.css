@@ -336,7 +336,9 @@ input[type=range]::-moz-range-thumb{
 
 /* Playlist */
 .queue{display:grid;grid-template-rows:28px 1fr 44px}
-#position{margin-left:auto;color:var(--lit);font:bold 11px Verdana,sans-serif}
+#position,.bar-link{margin-left:auto;color:var(--lit);font:bold 11px Verdana,sans-serif}
+.bar-link{display:flex;align-items:center;gap:5px;flex:none}
+.bar-link:hover{color:white}
 .mini{width:21px;height:20px;border-color:#0b0d13;border-radius:1px}
 .mini svg{width:13px;height:13px}
 .mini+.mini{margin-left:-4px}
@@ -369,6 +371,63 @@ input[type=range]::-moz-range-thumb{
 .archive-link:hover{color:white}
 :is(.transport,.mini,.gel):hover{filter:brightness(1.09)}
 :is(.transport,.mini,.gel):active{transform:translateY(1px);filter:brightness(.85)}
+
+/* My Music: one slim row. The playlist card (swapped for Spotify's player while a song is on), the covers, the click wheel. */
+.music{
+  display:grid;grid-template-columns:300px minmax(0,1fr) auto;
+  margin-top:var(--gap);background:var(--screen);border:1px solid #485079;
+}
+.music>:is(.bar,#deck-error){grid-column:1/-1}
+.mix{
+  display:flex;align-items:center;gap:11px;height:80px;padding:0 11px;color:white;
+  background:repeating-linear-gradient(-45deg,#fff1 0 1px,transparent 1px 7px),
+    radial-gradient(ellipse at center,#35659b,#10234e);
+}
+.mix img{width:58px;height:58px;padding:3px;background:white;box-shadow:0 0 0 1px var(--frame),2px 2px 4px #05103466}
+.mix h3{font:bold 15px/1.15 var(--heading);letter-spacing:-.02em;text-shadow:1px 1px #000} /* not Georgia: its "1" turns Roon1e into "Roonie" */
+.mix p{font-size:12px;line-height:1.3;margin-top:2px}
+.mix .gel{flex:none;min-height:30px;padding:4px 12px;margin:0 0 0 auto;gap:6px;background:var(--green);color:#082f23}
+.mix .gel svg{width:13px;height:13px}
+#deck iframe{display:block;width:100%;border:0}
+/* Cover Flow: app.js turns each cover by its distance from the middle. --front is 1 for the middle cover, 0 for the rest. */
+#songs{
+  position:relative;height:80px;overflow:clip;perspective:420px;touch-action:pan-y;cursor:grab;user-select:none;
+  background:linear-gradient(#030d20,#0f2a52);
+}
+#songs button{
+  position:absolute;top:3px;left:50%;width:74px;height:74px;margin-left:-37px;color:white;
+  box-shadow:0 0 0 1px #ffffff40,0 2px 9px black;filter:brightness(calc(.62 + .38*var(--front)));
+}
+#songs img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+#songs span{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:3px 2px;
+  background:linear-gradient(transparent 25%,#05030be6 75%);opacity:var(--front);
+  font:bold 11px/1.1 var(--ui);letter-spacing:-.02em;text-align:center;text-shadow:0 1px 2px black;
+}
+#songs :is(b,i){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#songs i{font:normal 10px/1.1 var(--ui)}
+#songs [aria-current]{box-shadow:0 0 0 2px var(--lit),0 2px 9px black}
+#songs [aria-current] b{color:var(--lit)}
+#songs button:focus-visible{outline:2px solid white;outline-offset:-3px}
+:is(#songs,#wheel):active,:is(#songs,#wheel):active button{cursor:grabbing}
+/* The click wheel. --turn follows the covers, so the shine goes round with them. */
+#wheel{
+  position:relative;width:72px;height:72px;margin:4px 10px;border-radius:50%;touch-action:none;cursor:grab;color:#3d5474;
+  background:conic-gradient(from var(--turn),#fff,#c3cfde 14% 36%,#fff 50%,#c3cfde 64% 86%,#fff);
+  box-shadow:0 0 0 1px var(--frame),inset 0 0 0 1px #fff,0 2px 5px black;
+}
+#wheel button{position:absolute;inset:0 auto 0 0;width:24px;display:grid;place-items:center;border-radius:12px}
+#wheel button:nth-child(2){left:auto;right:0}
+#wheel button:nth-child(3){
+  inset:0;width:28px;height:28px;margin:auto;border-radius:50%;background:var(--green);color:#082f23;
+  box-shadow:0 0 0 1px #415577,inset 0 1px #fffb;
+}
+#wheel svg{width:10px;height:10px}
+#wheel button:first-child svg{transform:rotate(180deg)}
+#wheel button:hover{color:#0c3167}
+#wheel button:nth-child(3):hover{filter:brightness(1.09)}
+#deck-error{padding:8px 11px;color:white}
+#deck-error a{color:var(--lit)}
 
 /* Profile and directory */
 .profile{margin:8px 0}
@@ -537,6 +596,7 @@ fieldset input{accent-color:var(--link);margin:0;cursor:pointer;width:17px;heigh
   .bar h2,.profile h2{font-size:12px}
   header nav a{font-size:11px}
   .bio p{font-size:13px}
+  .music{grid-template-columns:270px minmax(0,1fr) auto}
 }
 /* Too narrow for tabs beside the bird: the bird goes on top, the bar runs underneath. */
 @media(max-width:885px){
@@ -555,6 +615,9 @@ fieldset input{accent-color:var(--link);margin:0;cursor:pointer;width:17px;heigh
   header nav a:nth-child(4){z-index:1}
   header nav a{text-transform:none;font:bold clamp(10px,2.87vw,14px)/var(--tab) Arial,sans-serif;gap:5px;padding:0 3px var(--base)}
   .orb{width:35px;height:35px}
+  .music{grid-template-columns:minmax(0,1fr) auto}
+  .music>:is(.mix,#deck){grid-column:1/-1}
+  #songs{border-top:1px solid var(--frame);height:81px}
 }
 @media(max-width:860px){
   #level{display:none}
